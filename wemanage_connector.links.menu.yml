@@ -1,0 +1,6 @@
+wemanage_connector.settings:
+  title: 'WEmanage Connector'
+  description: 'Configure WEmanage app connection, API keys, lead webhooks, and analytics.'
+  parent: system.admin_config_services
+  route_name: wemanage_connector.settings
+  weight: 50

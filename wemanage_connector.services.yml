@@ -1,0 +1,14 @@
+services:
+  wemanage_connector.auth:
+    class: Drupal\wemanage_connector\Service\WmAuthService
+    arguments: ['@config.factory', '@flood']
+
+  wemanage_connector.webhook:
+    class: Drupal\wemanage_connector\Service\WmWebhookService
+    arguments: ['@config.factory', '@http_client', '@logger.factory']
+
+  wemanage_connector.visit_subscriber:
+    class: Drupal\wemanage_connector\EventSubscriber\VisitTrackerSubscriber
+    arguments: ['@config.factory', '@database', '@current_user', '@router.admin_context']
+    tags:
+      - { name: event_subscriber }

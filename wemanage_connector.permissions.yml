@@ -1,0 +1,4 @@
+administer wemanage connector:
+  title: 'Administer WEmanage Connector'
+  description: 'Configure WEmanage API keys, webhooks, lead capture, and visitor analytics.'
+  restrict access: true

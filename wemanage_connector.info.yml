@@ -1,0 +1,10 @@
+name: 'WEmanage Connector'
+type: module
+description: 'Connects your Drupal 10/11 site to the WEmanage app: content, media, menus, users, Webform & Contact leads with push notifications, lightweight visitor analytics, site health, updates, watchdog, and cache clear.'
+package: 'WEmanage'
+core_version_requirement: '^10 || ^11'
+configure: wemanage_connector.settings
+dependencies:
+  - drupal:node
+  - drupal:user
+  - drupal:system

@@ -1,0 +1,11 @@
+{
+  "name": "drupal/wemanage_connector",
+  "description": "Free WEmanage Connector module for Drupal 10 and 11 (content, media, menus, users, Webform & Contact leads, visitor analytics, site health, updates, watchdog, cache clear).",
+  "type": "drupal-module",
+  "license": "GPL-2.0-or-later",
+  "homepage": "https://www.drupal.org/project/wemanage_connector",
+  "require": {
+    "php": ">=8.1",
+    "drupal/core": "^10 || ^11"
+  }
+}

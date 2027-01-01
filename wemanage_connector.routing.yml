@@ -1,0 +1,287 @@
+wemanage_connector.settings:
+  path: '/admin/config/services/wemanage-connector'
+  defaults:
+    _form: '\Drupal\wemanage_connector\Form\SettingsForm'
+    _title: 'WEmanage Connector'
+  requirements:
+    _permission: 'administer wemanage connector'
+
+wemanage_connector.api.ping:
+  path: '/api/wemanage/v1/ping'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::ping'
+  methods: [GET]
+  requirements:
+    # Public route on purpose: the controller authenticates every request with
+    # the WEmanage API key and an HMAC-SHA256 signature (WmAuthService::verify()).
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+
+wemanage_connector.api.stats:
+  path: '/api/wemanage/v1/stats/overview'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::statsOverview'
+  methods: [GET]
+  requirements:
+    # Public route on purpose: the controller authenticates every request with
+    # the WEmanage API key and an HMAC-SHA256 signature (WmAuthService::verify()).
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+
+wemanage_connector.api.content_types:
+  path: '/api/wemanage/v1/content-types'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::contentTypes'
+  methods: [GET]
+  requirements:
+    # Public route on purpose: the controller authenticates every request with
+    # the WEmanage API key and an HMAC-SHA256 signature (WmAuthService::verify()).
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+
+wemanage_connector.api.taxonomy:
+  path: '/api/wemanage/v1/taxonomy'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::taxonomy'
+  methods: [GET]
+  requirements:
+    # Public route on purpose: the controller authenticates every request with
+    # the WEmanage API key and an HMAC-SHA256 signature (WmAuthService::verify()).
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+
+wemanage_connector.api.content_list:
+  path: '/api/wemanage/v1/content'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::contentList'
+  methods: [GET]
+  requirements:
+    # Public route on purpose: the controller authenticates every request with
+    # the WEmanage API key and an HMAC-SHA256 signature (WmAuthService::verify()).
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+
+wemanage_connector.api.content_create:
+  path: '/api/wemanage/v1/content'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::contentCreate'
+  methods: [POST]
+  requirements:
+    # Public route on purpose: the controller authenticates every request with
+    # the WEmanage API key and an HMAC-SHA256 signature (WmAuthService::verify()).
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+
+wemanage_connector.api.content_get:
+  path: '/api/wemanage/v1/content/{nid}'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::contentGet'
+  methods: [GET]
+  requirements:
+    # Public route on purpose: the controller authenticates every request with
+    # the WEmanage API key and an HMAC-SHA256 signature (WmAuthService::verify()).
+    _access: 'TRUE'
+    nid: '\d+'
+  options:
+    no_cache: 'TRUE'
+
+wemanage_connector.api.content_update:
+  path: '/api/wemanage/v1/content/{nid}'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::contentUpdate'
+  methods: [POST, PUT, PATCH]
+  requirements:
+    # Public route on purpose: the controller authenticates every request with
+    # the WEmanage API key and an HMAC-SHA256 signature (WmAuthService::verify()).
+    _access: 'TRUE'
+    nid: '\d+'
+  options:
+    no_cache: 'TRUE'
+
+wemanage_connector.api.content_delete:
+  path: '/api/wemanage/v1/content/{nid}'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::contentDelete'
+  methods: [DELETE]
+  requirements:
+    # Public route on purpose: the controller authenticates every request with
+    # the WEmanage API key and an HMAC-SHA256 signature (WmAuthService::verify()).
+    _access: 'TRUE'
+    nid: '\d+'
+  options:
+    no_cache: 'TRUE'
+
+wemanage_connector.api.media_list:
+  path: '/api/wemanage/v1/media'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::mediaList'
+  methods: [GET]
+  requirements:
+    # Public route on purpose: the controller authenticates every request with
+    # the WEmanage API key and an HMAC-SHA256 signature (WmAuthService::verify()).
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+
+wemanage_connector.api.media_upload:
+  path: '/api/wemanage/v1/media/upload'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::mediaUpload'
+  methods: [POST]
+  requirements:
+    # Public route on purpose: the controller authenticates every request with
+    # the WEmanage API key and an HMAC-SHA256 signature (WmAuthService::verify()).
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+
+wemanage_connector.api.menus_list:
+  path: '/api/wemanage/v1/menus'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::menusList'
+  methods: [GET]
+  requirements:
+    # Public route on purpose: the controller authenticates every request with
+    # the WEmanage API key and an HMAC-SHA256 signature (WmAuthService::verify()).
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+
+wemanage_connector.api.menu_items:
+  path: '/api/wemanage/v1/menus/{menu_name}'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::menuItems'
+  methods: [GET]
+  requirements:
+    # Public route on purpose: the controller authenticates every request with
+    # the WEmanage API key and an HMAC-SHA256 signature (WmAuthService::verify()).
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+
+wemanage_connector.api.menu_item_save:
+  path: '/api/wemanage/v1/menus/{menu_name}/items'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::menuItemSave'
+  methods: [POST]
+  requirements:
+    # Public route on purpose: the controller authenticates every request with
+    # the WEmanage API key and an HMAC-SHA256 signature (WmAuthService::verify()).
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+
+wemanage_connector.api.menu_item_delete:
+  path: '/api/wemanage/v1/menus/{menu_name}/items/{item_id}'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::menuItemDelete'
+  methods: [DELETE]
+  requirements:
+    # Public route on purpose: the controller authenticates every request with
+    # the WEmanage API key and an HMAC-SHA256 signature (WmAuthService::verify()).
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+
+wemanage_connector.api.users_list:
+  path: '/api/wemanage/v1/users'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::usersList'
+  methods: [GET]
+  requirements:
+    # Public route on purpose: the controller authenticates every request with
+    # the WEmanage API key and an HMAC-SHA256 signature (WmAuthService::verify()).
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+
+wemanage_connector.api.user_status:
+  path: '/api/wemanage/v1/users/{uid}/status'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::userStatus'
+  methods: [POST]
+  requirements:
+    # Public route on purpose: the controller authenticates every request with
+    # the WEmanage API key and an HMAC-SHA256 signature (WmAuthService::verify()).
+    _access: 'TRUE'
+    uid: '\d+'
+  options:
+    no_cache: 'TRUE'
+
+wemanage_connector.api.leads_list:
+  path: '/api/wemanage/v1/leads'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::leadsList'
+  methods: [GET]
+  requirements:
+    # Public route on purpose: the controller authenticates every request with
+    # the WEmanage API key and an HMAC-SHA256 signature (WmAuthService::verify()).
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+
+wemanage_connector.api.health:
+  path: '/api/wemanage/v1/health'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::health'
+  methods: [GET]
+  requirements:
+    # Public route on purpose: the controller authenticates every request with
+    # the WEmanage API key and an HMAC-SHA256 signature (WmAuthService::verify()).
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+
+wemanage_connector.api.watchdog:
+  path: '/api/wemanage/v1/watchdog'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::watchdog'
+  methods: [GET]
+  requirements:
+    # Public route on purpose: the controller authenticates every request with
+    # the WEmanage API key and an HMAC-SHA256 signature (WmAuthService::verify()).
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+
+wemanage_connector.api.cache_clear:
+  path: '/api/wemanage/v1/cache/clear'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::cacheClear'
+  methods: [POST]
+  requirements:
+    # Public route on purpose: the controller authenticates every request with
+    # the WEmanage API key and an HMAC-SHA256 signature (WmAuthService::verify()).
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+
+wemanage_connector.api.search:
+  path: '/api/wemanage/v1/search'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::search'
+  methods: [GET]
+  requirements:
+    # Public route on purpose: the controller authenticates every request with
+    # the WEmanage API key and an HMAC-SHA256 signature (WmAuthService::verify()).
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+
+wemanage_connector.api.commerce:
+  path: '/api/wemanage/v1/commerce'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\CommerceController::commerce'
+  methods: [GET]
+  requirements:
+    # Public route on purpose: the controller authenticates every request with
+    # the WEmanage API key and an HMAC-SHA256 signature (WmAuthService::verify()).
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'

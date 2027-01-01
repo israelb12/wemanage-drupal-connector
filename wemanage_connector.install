@@ -1,0 +1,166 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the WEmanage Connector module.
+ */
+
+/**
+ * Implements hook_schema().
+ */
+function wemanage_connector_schema(): array {
+  $schema['wemanage_visits'] = [
+    'description' => 'Lightweight privacy-friendly visitor analytics for WEmanage.',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+      ],
+      'path' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+        'default' => '/',
+      ],
+      'title' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+        'default' => '',
+      ],
+      'visitor_hash' => [
+        'type' => 'varchar',
+        'length' => 64,
+        'not null' => TRUE,
+        'default' => '',
+      ],
+      'referrer_host' => [
+        'type' => 'varchar',
+        'length' => 191,
+        'not null' => TRUE,
+        'default' => '',
+      ],
+      'utm_source' => [
+        'type' => 'varchar',
+        'length' => 128,
+        'not null' => TRUE,
+        'default' => '',
+      ],
+      'utm_medium' => [
+        'type' => 'varchar',
+        'length' => 128,
+        'not null' => TRUE,
+        'default' => '',
+      ],
+      'utm_campaign' => [
+        'type' => 'varchar',
+        'length' => 128,
+        'not null' => TRUE,
+        'default' => '',
+      ],
+      'device' => [
+        'type' => 'varchar',
+        'length' => 16,
+        'not null' => TRUE,
+        'default' => 'desktop',
+      ],
+      'created' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'default' => 0,
+      ],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'created' => ['created'],
+      'path' => ['path'],
+      'visitor_created' => ['visitor_hash', 'created'],
+    ],
+  ];
+
+  $schema['wemanage_contact_leads'] = [
+    'description' => 'Captured core Contact form submissions for WEmanage.',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+      ],
+      'form_id' => [
+        'type' => 'varchar',
+        'length' => 128,
+        'not null' => TRUE,
+        'default' => 'contact',
+      ],
+      'form_name' => [
+        'type' => 'varchar',
+        'length' => 191,
+        'not null' => TRUE,
+        'default' => 'Contact Form',
+      ],
+      'name' => [
+        'type' => 'varchar',
+        'length' => 191,
+        'not null' => TRUE,
+        'default' => '',
+      ],
+      'email' => [
+        'type' => 'varchar',
+        'length' => 191,
+        'not null' => TRUE,
+        'default' => '',
+      ],
+      'subject' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+        'default' => '',
+      ],
+      'message' => [
+        'type' => 'text',
+        'size' => 'medium',
+        'not null' => FALSE,
+      ],
+      'source_url' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+        'default' => '',
+      ],
+      'created' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'default' => 0,
+      ],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'created' => ['created'],
+    ],
+  ];
+
+  return $schema;
+}
+
+/**
+ * Implements hook_install().
+ */
+function wemanage_connector_install(): void {
+  $config = \Drupal::configFactory()->getEditable('wemanage_connector.settings');
+  if (empty($config->get('api_key'))) {
+    $config
+      ->set('api_key', 'wmdr_' . bin2hex(random_bytes(16)))
+      ->set('api_secret', bin2hex(random_bytes(24)))
+      ->set('webhook_url', 'https://run.wemanage.app/api/wm/drupal/webhook')
+      ->set('webhook_secret', bin2hex(random_bytes(20)))
+      ->set('connection_key', '')
+      ->set('enable_webform_leads', TRUE)
+      ->set('enable_contact_leads', TRUE)
+      ->set('enable_analytics', TRUE)
+      ->set('require_https', FALSE)
+      ->save();
+  }
+}

@@ -1,0 +1,135 @@
+<?php
+
+/**
+ * @file
+ * WEmanage Connector module hooks for lead capture and maintenance.
+ */
+
+use Drupal\Core\Entity\EntityInterface;
+
+/**
+ * Implements hook_webform_submission_insert().
+ *
+ * Captures new Webform submissions and pushes them as signed leads to WEmanage.
+ */
+function wemanage_connector_webform_submission_insert(EntityInterface $submission): void {
+  $config = \Drupal::config('wemanage_connector.settings');
+  if (!$config->get('enable_webform_leads')) {
+    return;
+  }
+
+  try {
+    $data = method_exists($submission, 'getData') ? (array) $submission->getData() : [];
+    $webform = method_exists($submission, 'getWebform') ? $submission->getWebform() : NULL;
+    $formId = $webform ? (string) $webform->id() : 'webform';
+    $formTitle = $webform ? (string) $webform->label() : 'Webform';
+    $sourceUrl = '';
+    if (method_exists($submission, 'getSourceUrl') && $submission->getSourceUrl()) {
+      try {
+        $sourceUrl = $submission->getSourceUrl()->setAbsolute()->toString();
+      }
+      catch (\Throwable $e) {
+        $sourceUrl = '';
+      }
+    }
+
+    $flat = [];
+    foreach ($data as $k => $v) {
+      if (is_scalar($v)) {
+        $flat[(string) $k] = (string) $v;
+      }
+      elseif (is_array($v)) {
+        $flat[(string) $k] = implode(', ', array_map(fn($x) => is_scalar($x) ? (string) $x : json_encode($x), $v));
+      }
+    }
+
+    /** @var \Drupal\wemanage_connector\Service\WmWebhookService $webhook */
+    $webhook = \Drupal::service('wemanage_connector.webhook');
+    $webhook->sendLead([
+      'source' => 'webform',
+      'submission_id' => (string) $submission->id(),
+      'form_id' => 'webform:' . $formId,
+      'form_name' => $formTitle,
+      'source_url' => $sourceUrl ?: \Drupal::request()->getSchemeAndHttpHost(),
+      'fields' => $flat,
+      'submitted_at' => gmdate('c'),
+    ]);
+  }
+  catch (\Throwable $e) {
+    \Drupal::logger('wemanage_connector')->warning('Webform lead dispatch error: @msg', ['@msg' => $e->getMessage()]);
+  }
+}
+
+/**
+ * Implements hook_entity_insert().
+ *
+ * Captures Drupal core Contact module messages as leads.
+ */
+function wemanage_connector_entity_insert(EntityInterface $entity): void {
+  if ($entity->getEntityTypeId() !== 'contact_message') {
+    return;
+  }
+  $config = \Drupal::config('wemanage_connector.settings');
+  if (!$config->get('enable_contact_leads')) {
+    return;
+  }
+
+  try {
+    $formId = (string) $entity->bundle();
+    $name = $entity->hasField('name') ? (string) $entity->get('name')->value : '';
+    $email = $entity->hasField('mail') ? (string) $entity->get('mail')->value : '';
+    $subject = $entity->hasField('subject') ? (string) $entity->get('subject')->value : '';
+    $message = $entity->hasField('message') ? (string) $entity->get('message')->value : '';
+    $sourceUrl = \Drupal::request()->getSchemeAndHttpHost() . \Drupal::request()->getRequestUri();
+
+    $leadId = \Drupal::database()->insert('wemanage_contact_leads')
+      ->fields([
+        'form_id' => $formId,
+        'form_name' => 'Contact (' . $formId . ')',
+        'name' => mb_substr($name, 0, 191),
+        'email' => mb_substr($email, 0, 191),
+        'subject' => mb_substr($subject, 0, 255),
+        'message' => $message,
+        'source_url' => mb_substr($sourceUrl, 0, 255),
+        'created' => time(),
+      ])
+      ->execute();
+
+    /** @var \Drupal\wemanage_connector\Service\WmWebhookService $webhook */
+    $webhook = \Drupal::service('wemanage_connector.webhook');
+    $webhook->sendLead([
+      'source' => 'contact',
+      'submission_id' => 'contact_' . $leadId,
+      'form_id' => 'contact:' . $formId,
+      'form_name' => 'Contact (' . $formId . ')',
+      'source_url' => $sourceUrl,
+      'fields' => array_filter([
+        'name' => $name,
+        'email' => $email,
+        'subject' => $subject,
+        'message' => $message,
+      ], fn($v) => $v !== ''),
+      'submitted_at' => gmdate('c'),
+    ]);
+  }
+  catch (\Throwable $e) {
+    \Drupal::logger('wemanage_connector')->warning('Contact lead dispatch error: @msg', ['@msg' => $e->getMessage()]);
+  }
+}
+
+/**
+ * Implements hook_cron().
+ *
+ * Prunes lightweight visitor records older than 90 days.
+ */
+function wemanage_connector_cron(): void {
+  try {
+    $cutoff = time() - (90 * 86400);
+    \Drupal::database()->delete('wemanage_visits')
+      ->condition('created', $cutoff, '<')
+      ->execute();
+  }
+  catch (\Throwable $e) {
+    // Non-fatal.
+  }
+}
