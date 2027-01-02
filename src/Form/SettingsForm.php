@@ -60,6 +60,61 @@ class SettingsForm extends ConfigFormBase {
     $contactOn = $moduleHandler->moduleExists('contact');
     $jsonApiOn = $moduleHandler->moduleExists('jsonapi');
 
+    
+    // WA-83 One-Click Connect handler
+    $request = \Drupal::request();
+    $session = $request->getSession();
+    $returnUrl = $request->getSchemeAndHttpHost() . $request->getPathInfo();
+    $ocMarkup = '';
+    $retCode = (string) $request->query->get('wm_oneclick_code', '');
+    $retState = (string) $request->query->get('wm_oneclick_state', '');
+    if ($retCode !== '' && $retState !== '') {
+      $expected = (string) $session->get('wm_oneclick_state', '');
+      $session->remove('wm_oneclick_state');
+      if ($expected !== '' && hash_equals($expected, $retState)) {
+        try {
+          $res = \Drupal::httpClient()->post('https://run.wemanage.app/api/wm/oneclick/exchange', [
+            'timeout' => 20,
+            'http_errors' => FALSE,
+            'json' => [
+              'code' => $retCode,
+              'state' => $retState,
+              'ts' => (int) $request->query->get('wm_oneclick_ts', 0),
+              'sig' => (string) $request->query->get('wm_oneclick_sig', ''),
+              'platform' => 'drupal',
+              'site_url' => $siteUrl,
+              'credentials' => ['connect_code' => $connectCode, 'site_url' => $siteUrl],
+            ],
+          ]);
+          $body = json_decode((string) $res->getBody(), TRUE);
+          if (!empty($body['ok'])) {
+            $dash = htmlspecialchars((string) ($body['dashboard_url'] ?? 'https://run.wemanage.app/websites'), ENT_QUOTES, 'UTF-8');
+            $ocMarkup = '<div style="background:#E8FFF3;border:1px solid #50CD89;border-radius:8px;padding:14px;margin-bottom:16px"><strong>Connected &#10003;</strong> — Your Drupal site is linked to WEmanage. <a href="' . $dash . '" target="_blank" rel="noopener" style="margin-left:10px;padding:6px 14px;border-radius:6px;background:#50CD89;color:#fff;font-weight:700;text-decoration:none">Open in WEmanage</a></div>';
+          } else {
+            $err = htmlspecialchars((string) ($body['message'] ?? 'Connection exchange failed.'), ENT_QUOTES, 'UTF-8');
+            $ocMarkup = '<div style="background:#FFF5F8;border:1px solid #F1416C;border-radius:8px;padding:12px;margin-bottom:16px;color:#D9214E">' . $err . '</div>';
+          }
+        } catch (\Throwable $e) {
+          $ocMarkup = '<div style="background:#FFF5F8;border:1px solid #F1416C;border-radius:8px;padding:12px;margin-bottom:16px;color:#D9214E">' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '</div>';
+        }
+      } else {
+        $ocMarkup = '<div style="background:#FFF5F8;border:1px solid #F1416C;border-radius:8px;padding:12px;margin-bottom:16px;color:#D9214E">Invalid or expired state nonce. Please try again.</div>';
+      }
+    }
+    $newState = bin2hex(random_bytes(16));
+    $session->set('wm_oneclick_state', $newState);
+    $authUrl = htmlspecialchars('https://run.wemanage.app/connect/authorize?' . http_build_query([
+      'site' => $siteUrl,
+      'platform' => 'drupal',
+      'state' => $newState,
+      'return' => $returnUrl,
+    ]), ENT_QUOTES, 'UTF-8');
+    $form['oneclick_box'] = [
+      '#type' => 'markup',
+      '#markup' => $ocMarkup . '<div style="background:#F1FAFF;border:1px solid #009EF7;border-radius:10px;padding:16px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px"><div><strong style="font-size:15px;color:#181C32">One-Click Connect to WEmanage</strong><div style="font-size:13px;color:#5E6278">Connect instantly without copying any keys.</div></div><a href="' . $authUrl . '" style="padding:10px 18px;border-radius:8px;background:#009EF7;color:#fff;font-weight:700;text-decoration:none">Connect to WEmanage</a></div>',
+      '#allowed_tags' => ['div', 'strong', 'a', 'span', 'p'],
+    ];
+
     $form['status_box'] = [
       '#type' => 'details',
       '#title' => $this->t('Connection Status & Quick Connect Code'),

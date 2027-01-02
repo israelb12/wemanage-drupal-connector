@@ -59,7 +59,7 @@ class ApiController extends ControllerBase {
     return new JsonResponse([
       'ok' => TRUE,
       'platform' => 'drupal',
-      'module_version' => '1.1.1',
+      'module_version' => '1.2.1',
       'site_name' => (string) ($siteConfig->get('name') ?: 'Drupal Site'),
       'site_slogan' => (string) ($siteConfig->get('slogan') ?: ''),
       'site_mail' => (string) ($siteConfig->get('mail') ?: ''),
@@ -563,6 +563,8 @@ class ApiController extends ControllerBase {
     foreach ($files as $f) {
       $items[] = [
         'fid' => (int) $f->id(),
+        'id' => (string) $f->id(),
+        'alt' => MediaApiController::altFor((int) $f->id()),
         'filename' => $f->getFilename(),
         'mime' => $f->getMimeType(),
         'size' => (int) $f->getSize(),
@@ -619,12 +621,16 @@ class ApiController extends ControllerBase {
       'status' => 1,
     ]);
     $file->save();
+    if ($alt !== '') {
+      \Drupal::state()->set('wemanage_connector.media_alt.' . (int) $file->id(), $alt);
+    }
 
     $url = \Drupal::service('file_url_generator')->generateAbsoluteString($file->getFileUri());
     return new JsonResponse([
       'ok' => TRUE,
       'item' => [
         'fid' => (int) $file->id(),
+        'id' => (string) $file->id(),
         'filename' => $file->getFilename(),
         'mime' => $file->getMimeType(),
         'size' => (int) $file->getSize(),
@@ -1062,6 +1068,358 @@ class ApiController extends ControllerBase {
     }
 
     return new JsonResponse(['ok' => TRUE, 'content' => $content, 'users' => $users]);
+  }
+
+
+  public function designGet(Request $request): JsonResponse {
+    if ($err = $this->auth($request)) { return $err; }
+    $siteCfg = \Drupal::config('system.site');
+    $themeCfg = \Drupal::config('system.theme');
+    $defaultTheme = (string) ($themeCfg->get('default') ?: 'olivero');
+    $tSettings = \Drupal::config($defaultTheme . '.settings');
+    $globalSettings = \Drupal::config('system.theme.global');
+
+    $logoUseDefault = $tSettings->get('logo.use_default');
+    if ($logoUseDefault === NULL) { $logoUseDefault = (bool) $globalSettings->get('logo.use_default'); }
+    $logoPath = (string) ($tSettings->get('logo.path') ?: $globalSettings->get('logo.path') ?: '');
+    $faviconPath = (string) ($tSettings->get('favicon.path') ?: $globalSettings->get('favicon.path') ?: '');
+    $primaryColor = (string) ($tSettings->get('base_primary_color') ?: '');
+
+    $blocks = [];
+    if (\Drupal::entityTypeManager()->hasDefinition('block_content')) {
+      try {
+        $storage = \Drupal::entityTypeManager()->getStorage('block_content');
+        $ids = $storage->getQuery()->accessCheck(FALSE)->range(0, 40)->execute();
+        foreach ($storage->loadMultiple($ids) as $blk) {
+          $body = '';
+          if ($blk->hasField('body') && !$blk->get('body')->isEmpty()) {
+            $body = (string) $blk->get('body')->value;
+          }
+          $blocks[] = [
+            'id' => (int) $blk->id(),
+            'info' => (string) $blk->label(),
+            'type' => (string) $blk->bundle(),
+            'body' => $body,
+          ];
+        }
+      } catch (\Throwable $e) {}
+    }
+
+    $menus = [];
+    if (\Drupal::entityTypeManager()->hasDefinition('menu')) {
+      try {
+        $mStorage = \Drupal::entityTypeManager()->getStorage('menu');
+        $lStorage = \Drupal::entityTypeManager()->hasDefinition('menu_link_content')
+          ? \Drupal::entityTypeManager()->getStorage('menu_link_content') : NULL;
+        foreach ($mStorage->loadMultiple() as $m) {
+          $mid = (string) $m->id();
+          if (in_array($mid, ['admin', 'tools', 'account'], TRUE)) { continue; }
+          $items = [];
+          if ($lStorage) {
+            $lids = $lStorage->getQuery()->accessCheck(FALSE)->condition('menu_name', $mid)->sort('weight', 'ASC')->range(0, 60)->execute();
+            foreach ($lStorage->loadMultiple($lids) as $lnk) {
+              $items[] = [
+                'id' => (int) $lnk->id(),
+                'title' => (string) $lnk->getTitle(),
+                'uri' => (string) ($lnk->get('link')->uri ?? ''),
+                'weight' => (int) $lnk->getWeight(),
+                'enabled' => (bool) $lnk->isEnabled(),
+              ];
+            }
+          }
+          $menus[] = ['id' => $mid, 'label' => (string) $m->label(), 'items' => $items];
+        }
+      } catch (\Throwable $e) {}
+    }
+
+    $backups = \Drupal::state()->get('wemanage_connector.design_backups', []);
+    $bkList = [];
+    if (is_array($backups)) {
+      foreach ($backups as $bk) {
+        $bkList[] = ['id' => $bk['id'] ?? '', 'created_at' => $bk['created_at'] ?? '', 'note' => $bk['note'] ?? ''];
+      }
+    }
+
+    return new JsonResponse([
+      'ok' => TRUE,
+      'theme' => [
+        'default' => $defaultTheme,
+        'admin' => (string) ($themeCfg->get('admin') ?: 'claro'),
+        'supports_primary_color' => ($defaultTheme === 'olivero' || $primaryColor !== ''),
+      ],
+      'identity' => [
+        'name' => (string) ($siteCfg->get('name') ?: ''),
+        'slogan' => (string) ($siteCfg->get('slogan') ?: ''),
+        'logo_use_default' => (bool) $logoUseDefault,
+        'logo_path' => $logoPath,
+        'favicon_path' => $faviconPath,
+      ],
+      'colors' => [
+        'base_primary_color' => $primaryColor,
+      ],
+      'blocks' => $blocks,
+      'menus' => $menus,
+      'backups' => $bkList,
+    ]);
+  }
+
+  protected function createDesignBackup(string $note = ''): string {
+    $siteCfg = \Drupal::config('system.site');
+    $defaultTheme = (string) (\Drupal::config('system.theme')->get('default') ?: 'olivero');
+    $tCfg = \Drupal::config($defaultTheme . '.settings');
+    $bid = 'dr_' . time() . '_' . substr(bin2hex(random_bytes(3)), 0, 6);
+    $snap = [
+      'id' => $bid,
+      'created_at' => date('Y-m-d H:i:s'),
+      'note' => $note,
+      'theme' => $defaultTheme,
+      'site_name' => (string) ($siteCfg->get('name') ?: ''),
+      'site_slogan' => (string) ($siteCfg->get('slogan') ?: ''),
+      'theme_settings' => $tCfg->getRawData(),
+    ];
+    $all = \Drupal::state()->get('wemanage_connector.design_backups', []);
+    if (!is_array($all)) { $all = []; }
+    array_unshift($all, $snap);
+    if (count($all) > 10) { $all = array_slice($all, 0, 10); }
+    \Drupal::state()->set('wemanage_connector.design_backups', $all);
+    return $bid;
+  }
+
+  public function designSave(Request $request): JsonResponse {
+    if ($err = $this->auth($request)) { return $err; }
+    $b = $this->jsonBody($request);
+    $backupId = $this->createDesignBackup('Before design save');
+
+    $defaultTheme = (string) (\Drupal::config('system.theme')->get('default') ?: 'olivero');
+    if (isset($b['identity']) && is_array($b['identity'])) {
+      $siteEdit = \Drupal::configFactory()->getEditable('system.site');
+      if (isset($b['identity']['name'])) { $siteEdit->set('name', trim((string) $b['identity']['name'])); }
+      if (isset($b['identity']['slogan'])) { $siteEdit->set('slogan', trim((string) $b['identity']['slogan'])); }
+      $siteEdit->save();
+
+      $tEdit = \Drupal::configFactory()->getEditable($defaultTheme . '.settings');
+      if (isset($b['identity']['logo_path'])) {
+        $lp = trim((string) $b['identity']['logo_path']);
+        $tEdit->set('logo.path', $lp);
+        $tEdit->set('logo.use_default', $lp === '');
+      }
+      if (isset($b['identity']['favicon_path'])) {
+        $fp = trim((string) $b['identity']['favicon_path']);
+        $tEdit->set('favicon.path', $fp);
+        $tEdit->set('favicon.use_default', $fp === '');
+      }
+      $tEdit->save();
+    }
+
+    if (isset($b['colors']) && is_array($b['colors']) && isset($b['colors']['base_primary_color'])) {
+      $col = trim((string) $b['colors']['base_primary_color']);
+      if ($col === '' || preg_match('/^#[0-9a-fA-F]{3,6}$/', $col)) {
+        $tEdit = \Drupal::configFactory()->getEditable($defaultTheme . '.settings');
+        $tEdit->set('base_primary_color', $col);
+        $tEdit->save();
+      }
+    }
+
+    \Drupal::service('cache_tags.invalidator')->invalidateTags(['config:system.site', 'config:' . $defaultTheme . '.settings', 'rendered']);
+    $res = json_decode((string) $this->designGet($request)->getContent(), TRUE);
+    $res['backup_id'] = $backupId;
+    return new JsonResponse($res);
+  }
+
+  public function designRestore(Request $request): JsonResponse {
+    if ($err = $this->auth($request)) { return $err; }
+    $b = $this->jsonBody($request);
+    $bid = (string) ($b['backup_id'] ?? '');
+    $all = \Drupal::state()->get('wemanage_connector.design_backups', []);
+    if (!is_array($all) || empty($all)) {
+      return new JsonResponse(['ok' => FALSE, 'error' => 'Drupal connector: No design backups available.'], 404);
+    }
+    $target = NULL;
+    if ($bid === '') { $target = $all[0]; }
+    else { foreach ($all as $bk) { if (($bk['id'] ?? '') === $bid) { $target = $bk; break; } } }
+    if (!$target) {
+      return new JsonResponse(['ok' => FALSE, 'error' => 'Drupal connector: Backup not found.'], 404);
+    }
+    $this->createDesignBackup('Before restore to ' . ($target['id'] ?? ''));
+
+    $siteEdit = \Drupal::configFactory()->getEditable('system.site');
+    $siteEdit->set('name', $target['site_name'] ?? '')->set('slogan', $target['site_slogan'] ?? '')->save();
+    $theme = (string) ($target['theme'] ?? 'olivero');
+    if (isset($target['theme_settings']) && is_array($target['theme_settings'])) {
+      \Drupal::configFactory()->getEditable($theme . '.settings')->setData($target['theme_settings'])->save();
+    }
+    \Drupal::service('cache_tags.invalidator')->invalidateTags(['config:system.site', 'config:' . $theme . '.settings', 'rendered']);
+    return $this->designGet($request);
+  }
+
+  public function blockUpdate(Request $request, $id): JsonResponse {
+    if ($err = $this->auth($request)) { return $err; }
+    if (!\Drupal::entityTypeManager()->hasDefinition('block_content')) {
+      return new JsonResponse(['ok' => FALSE, 'error' => 'Drupal connector: block_content module not enabled.'], 422);
+    }
+    $blk = \Drupal::entityTypeManager()->getStorage('block_content')->load((int) $id);
+    if (!$blk) {
+      return new JsonResponse(['ok' => FALSE, 'error' => 'Drupal connector: Block not found.'], 404);
+    }
+    $b = $this->jsonBody($request);
+    $blk->setNewRevision(TRUE);
+    if (isset($b['info'])) { $blk->set('info', trim((string) $b['info'])); }
+    if (isset($b['body']) && $blk->hasField('body')) {
+      $fmt = $blk->get('body')->format ?: 'basic_html';
+      $blk->set('body', ['value' => (string) $b['body'], 'format' => $fmt]);
+    }
+    $blk->save();
+    return new JsonResponse(['ok' => TRUE, 'id' => (int) $blk->id(), 'info' => (string) $blk->label()]);
+  }
+
+  public function menuSave(Request $request, $menu): JsonResponse {
+    if ($err = $this->auth($request)) { return $err; }
+    if (!\Drupal::entityTypeManager()->hasDefinition('menu_link_content')) {
+      return new JsonResponse(['ok' => FALSE, 'error' => 'Drupal connector: menu_link_content module not enabled.'], 422);
+    }
+    $b = $this->jsonBody($request);
+    $items = isset($b['items']) && is_array($b['items']) ? $b['items'] : [];
+    $storage = \Drupal::entityTypeManager()->getStorage('menu_link_content');
+    $updated = 0;
+    foreach ($items as $idx => $it) {
+      if (!is_array($it)) { continue; }
+      $lid = (int) ($it['id'] ?? 0);
+      if ($lid > 0) {
+        $lnk = $storage->load($lid);
+        if ($lnk && (string) $lnk->getMenuName() === (string) $menu) {
+          if (isset($it['title'])) { $lnk->set('title', trim((string) $it['title'])); }
+          if (isset($it['uri']) && $it['uri'] !== '') { $lnk->set('link', ['uri' => trim((string) $it['uri'])]); }
+          $lnk->set('weight', isset($it['weight']) ? (int) $it['weight'] : $idx);
+          if (isset($it['enabled'])) { $lnk->set('enabled', !empty($it['enabled'])); }
+          $lnk->save();
+          $updated++;
+        }
+      } elseif (!empty($it['title']) && !empty($it['uri'])) {
+        $lnk = $storage->create([
+          'title' => trim((string) $it['title']),
+          'link' => ['uri' => trim((string) $it['uri'])],
+          'menu_name' => (string) $menu,
+          'weight' => isset($it['weight']) ? (int) $it['weight'] : $idx,
+          'enabled' => !isset($it['enabled']) || !empty($it['enabled']),
+        ]);
+        $lnk->save();
+        $updated++;
+      }
+    }
+    return new JsonResponse(['ok' => TRUE, 'menu' => (string) $menu, 'updated' => $updated]);
+  }
+
+
+  /**
+   * GET /api/wemanage/v1/maintenance/status
+   * Returns Drupal core/module update status (honestly flagging Composer-managed sites),
+   * maintenance mode state, PHP & Drupal versions, and cache info.
+   */
+  public function maintenanceStatus(Request $request): JsonResponse {
+    if ($err = $this->auth($request)) {
+      return $err;
+    }
+
+    $maintMode = (bool) \Drupal::state()->get('system.maintenance_mode', FALSE);
+    $maintMsg = (string) (\Drupal::config('system.maintenance')->get('message') ?? '');
+
+    // Detect Composer-managed installation (root or parent composer.json + vendor/composer/installed.json)
+    $appRoot = \Drupal::root();
+    $composerManaged = file_exists($appRoot . '/composer.json')
+      || file_exists(dirname($appRoot) . '/composer.json')
+      || file_exists(dirname($appRoot) . '/vendor/composer/installed.json')
+      || file_exists($appRoot . '/vendor/composer/installed.json');
+
+    $updates = [];
+    $coreUpdate = NULL;
+    $updateModuleEnabled = \Drupal::moduleHandler()->moduleExists('update');
+    if ($updateModuleEnabled) {
+      try {
+        \Drupal::moduleHandler()->loadInclude('update', 'inc', 'update.compare');
+        if ($request->query->getBoolean('force', FALSE) && function_exists('update_refresh')) {
+          update_refresh();
+        }
+        $available = function_exists('update_get_available') ? update_get_available(TRUE) : [];
+        $projects = (!empty($available) && function_exists('update_calculate_project_data'))
+          ? update_calculate_project_data($available)
+          : [];
+        foreach ($projects as $name => $info) {
+          $status = (int) ($info['status'] ?? 5);
+          // 1 = NOT_SECURE, 2 = REVOKED, 3 = NOT_SUPPORTED, 4 = NOT_CURRENT, 5 = CURRENT
+          $needsUpdate = in_array($status, [1, 2, 3, 4], TRUE);
+          $isSecurity = ($status === 1 || $status === 2);
+          $recommended = $info['recommended'] ?? ($info['latest_version'] ?? NULL);
+          $item = [
+            'slug' => (string) $name,
+            'name' => (string) ($info['title'] ?? $name),
+            'type' => ($name === 'drupal') ? 'core' : (string) ($info['project_type'] ?? 'module'),
+            'current_version' => (string) ($info['existing_version'] ?? ''),
+            'new_version' => $needsUpdate && $recommended ? (string) $recommended : NULL,
+            'has_update' => $needsUpdate,
+            'security' => $isSecurity,
+            'status_code' => $status,
+          ];
+          if ($name === 'drupal' && $needsUpdate) {
+            $coreUpdate = $item;
+          } elseif ($needsUpdate) {
+            $updates[] = $item;
+          }
+        }
+      }
+      catch (\Throwable $e) {
+        // Non-fatal: still return core info & maintenance mode.
+      }
+    }
+
+    return new JsonResponse([
+      'ok' => TRUE,
+      'source' => 'drupal_connector',
+      'connector_version' => '1.2.2',
+      'core_version' => \Drupal::VERSION,
+      'php_version' => PHP_VERSION,
+      'maintenance_mode' => $maintMode,
+      'maintenance_msg' => $maintMsg,
+      'composer_managed' => $composerManaged,
+      'remote_updates_supported' => FALSE,
+      'update_module_enabled' => $updateModuleEnabled,
+      'core_update' => $coreUpdate,
+      'updates' => $updates,
+      'updates_count' => count($updates) + ($coreUpdate ? 1 : 0),
+    ]);
+  }
+
+  /**
+   * POST /api/wemanage/v1/maintenance/mode
+   * Toggle Drupal system.maintenance_mode state and flush render/page caches.
+   */
+  public function maintenanceMode(Request $request): JsonResponse {
+    if ($err = $this->auth($request)) {
+      return $err;
+    }
+
+    $data = json_decode((string) $request->getContent(), TRUE);
+    if (!is_array($data)) {
+      $data = [];
+    }
+    $enabled = !empty($data['enabled']);
+    \Drupal::state()->set('system.maintenance_mode', $enabled);
+    if (isset($data['message']) && is_string($data['message'])) {
+      \Drupal::configFactory()->getEditable('system.maintenance')
+        ->set('message', trim($data['message']))
+        ->save();
+    }
+    // Invalidate dynamic/page caches so visitors immediately see the change.
+    try {
+      \Drupal::service('cache_tags.invalidator')->invalidateTags(['rendered', 'config:system.maintenance']);
+    }
+    catch (\Throwable $e) {
+    }
+
+    return new JsonResponse([
+      'ok' => TRUE,
+      'source' => 'drupal_connector',
+      'maintenance_mode' => (bool) \Drupal::state()->get('system.maintenance_mode', FALSE),
+    ]);
   }
 
 }

@@ -17,6 +17,7 @@ wemanage_connector.api.ping:
     _access: 'TRUE'
   options:
     no_cache: 'TRUE'
+    _maintenance_access: TRUE
 
 wemanage_connector.api.stats:
   path: '/api/wemanage/v1/stats/overview'
@@ -29,6 +30,7 @@ wemanage_connector.api.stats:
     _access: 'TRUE'
   options:
     no_cache: 'TRUE'
+    _maintenance_access: TRUE
 
 wemanage_connector.api.content_types:
   path: '/api/wemanage/v1/content-types'
@@ -41,6 +43,7 @@ wemanage_connector.api.content_types:
     _access: 'TRUE'
   options:
     no_cache: 'TRUE'
+    _maintenance_access: TRUE
 
 wemanage_connector.api.taxonomy:
   path: '/api/wemanage/v1/taxonomy'
@@ -53,6 +56,7 @@ wemanage_connector.api.taxonomy:
     _access: 'TRUE'
   options:
     no_cache: 'TRUE'
+    _maintenance_access: TRUE
 
 wemanage_connector.api.content_list:
   path: '/api/wemanage/v1/content'
@@ -65,6 +69,7 @@ wemanage_connector.api.content_list:
     _access: 'TRUE'
   options:
     no_cache: 'TRUE'
+    _maintenance_access: TRUE
 
 wemanage_connector.api.content_create:
   path: '/api/wemanage/v1/content'
@@ -77,6 +82,7 @@ wemanage_connector.api.content_create:
     _access: 'TRUE'
   options:
     no_cache: 'TRUE'
+    _maintenance_access: TRUE
 
 wemanage_connector.api.content_get:
   path: '/api/wemanage/v1/content/{nid}'
@@ -90,6 +96,7 @@ wemanage_connector.api.content_get:
     nid: '\d+'
   options:
     no_cache: 'TRUE'
+    _maintenance_access: TRUE
 
 wemanage_connector.api.content_update:
   path: '/api/wemanage/v1/content/{nid}'
@@ -103,6 +110,7 @@ wemanage_connector.api.content_update:
     nid: '\d+'
   options:
     no_cache: 'TRUE'
+    _maintenance_access: TRUE
 
 wemanage_connector.api.content_delete:
   path: '/api/wemanage/v1/content/{nid}'
@@ -116,6 +124,7 @@ wemanage_connector.api.content_delete:
     nid: '\d+'
   options:
     no_cache: 'TRUE'
+    _maintenance_access: TRUE
 
 wemanage_connector.api.media_list:
   path: '/api/wemanage/v1/media'
@@ -128,6 +137,7 @@ wemanage_connector.api.media_list:
     _access: 'TRUE'
   options:
     no_cache: 'TRUE'
+    _maintenance_access: TRUE
 
 wemanage_connector.api.media_upload:
   path: '/api/wemanage/v1/media/upload'
@@ -140,6 +150,7 @@ wemanage_connector.api.media_upload:
     _access: 'TRUE'
   options:
     no_cache: 'TRUE'
+    _maintenance_access: TRUE
 
 wemanage_connector.api.menus_list:
   path: '/api/wemanage/v1/menus'
@@ -152,6 +163,7 @@ wemanage_connector.api.menus_list:
     _access: 'TRUE'
   options:
     no_cache: 'TRUE'
+    _maintenance_access: TRUE
 
 wemanage_connector.api.menu_items:
   path: '/api/wemanage/v1/menus/{menu_name}'
@@ -164,6 +176,7 @@ wemanage_connector.api.menu_items:
     _access: 'TRUE'
   options:
     no_cache: 'TRUE'
+    _maintenance_access: TRUE
 
 wemanage_connector.api.menu_item_save:
   path: '/api/wemanage/v1/menus/{menu_name}/items'
@@ -176,6 +189,7 @@ wemanage_connector.api.menu_item_save:
     _access: 'TRUE'
   options:
     no_cache: 'TRUE'
+    _maintenance_access: TRUE
 
 wemanage_connector.api.menu_item_delete:
   path: '/api/wemanage/v1/menus/{menu_name}/items/{item_id}'
@@ -188,6 +202,7 @@ wemanage_connector.api.menu_item_delete:
     _access: 'TRUE'
   options:
     no_cache: 'TRUE'
+    _maintenance_access: TRUE
 
 wemanage_connector.api.users_list:
   path: '/api/wemanage/v1/users'
@@ -200,6 +215,7 @@ wemanage_connector.api.users_list:
     _access: 'TRUE'
   options:
     no_cache: 'TRUE'
+    _maintenance_access: TRUE
 
 wemanage_connector.api.user_status:
   path: '/api/wemanage/v1/users/{uid}/status'
@@ -213,6 +229,7 @@ wemanage_connector.api.user_status:
     uid: '\d+'
   options:
     no_cache: 'TRUE'
+    _maintenance_access: TRUE
 
 wemanage_connector.api.leads_list:
   path: '/api/wemanage/v1/leads'
@@ -225,6 +242,7 @@ wemanage_connector.api.leads_list:
     _access: 'TRUE'
   options:
     no_cache: 'TRUE'
+    _maintenance_access: TRUE
 
 wemanage_connector.api.health:
   path: '/api/wemanage/v1/health'
@@ -237,6 +255,7 @@ wemanage_connector.api.health:
     _access: 'TRUE'
   options:
     no_cache: 'TRUE'
+    _maintenance_access: TRUE
 
 wemanage_connector.api.watchdog:
   path: '/api/wemanage/v1/watchdog'
@@ -249,6 +268,7 @@ wemanage_connector.api.watchdog:
     _access: 'TRUE'
   options:
     no_cache: 'TRUE'
+    _maintenance_access: TRUE
 
 wemanage_connector.api.cache_clear:
   path: '/api/wemanage/v1/cache/clear'
@@ -261,6 +281,7 @@ wemanage_connector.api.cache_clear:
     _access: 'TRUE'
   options:
     no_cache: 'TRUE'
+    _maintenance_access: TRUE
 
 wemanage_connector.api.search:
   path: '/api/wemanage/v1/search'
@@ -273,6 +294,7 @@ wemanage_connector.api.search:
     _access: 'TRUE'
   options:
     no_cache: 'TRUE'
+    _maintenance_access: TRUE
 
 wemanage_connector.api.commerce:
   path: '/api/wemanage/v1/commerce'
@@ -285,3 +307,138 @@ wemanage_connector.api.commerce:
     _access: 'TRUE'
   options:
     no_cache: 'TRUE'
+    _maintenance_access: TRUE
+
+wemanage_connector.api.design_get:
+  path: '/api/wemanage/v1/design'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::designGet'
+  methods: [GET]
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+    _maintenance_access: TRUE
+
+wemanage_connector.api.design_save:
+  path: '/api/wemanage/v1/design/save'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::designSave'
+  methods: [POST]
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+    _maintenance_access: TRUE
+
+wemanage_connector.api.design_restore:
+  path: '/api/wemanage/v1/design/restore'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::designRestore'
+  methods: [POST]
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+    _maintenance_access: TRUE
+
+wemanage_connector.api.blocks_save:
+  path: '/api/wemanage/v1/blocks/{id}'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::blockUpdate'
+  methods: [POST]
+  requirements:
+    _access: 'TRUE'
+    id: '\d+'
+  options:
+    no_cache: 'TRUE'
+    _maintenance_access: TRUE
+
+wemanage_connector.api.menu_save:
+  path: '/api/wemanage/v1/menus/{menu}/save'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::menuSave'
+  methods: [POST]
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+    _maintenance_access: TRUE
+
+
+wemanage_connector.api.maintenance_status:
+  path: '/api/wemanage/v1/maintenance/status'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::maintenanceStatus'
+  methods: [GET]
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+    _maintenance_access: TRUE
+
+wemanage_connector.api.maintenance_mode:
+  path: '/api/wemanage/v1/maintenance/mode'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::maintenanceMode'
+  methods: [POST]
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+    _maintenance_access: TRUE
+
+wemanage_connector.api.maintenance_cache:
+  path: '/api/wemanage/v1/maintenance/cache'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\ApiController::cacheClear'
+  methods: [POST]
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+    _maintenance_access: TRUE
+
+wemanage_connector.api.media_update:
+  path: '/api/wemanage/v1/media/{id}/update'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\MediaApiController::update'
+  methods: [POST]
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+    _maintenance_access: TRUE
+
+wemanage_connector.api.media_replace:
+  path: '/api/wemanage/v1/media/{id}/replace'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\MediaApiController::replace'
+  methods: [POST]
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+    _maintenance_access: TRUE
+
+wemanage_connector.api.media_delete:
+  path: '/api/wemanage/v1/media/{id}'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\MediaApiController::delete'
+  methods: [DELETE]
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+    _maintenance_access: TRUE
+
+wemanage_connector.api.media_usage:
+  path: '/api/wemanage/v1/media/{id}/usage'
+  defaults:
+    _controller: '\Drupal\wemanage_connector\Controller\MediaApiController::usage'
+  methods: [GET]
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: 'TRUE'
+    _maintenance_access: TRUE

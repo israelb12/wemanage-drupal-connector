@@ -52,6 +52,7 @@ function wemanage_connector_webform_submission_insert(EntityInterface $submissio
       'form_name' => $formTitle,
       'source_url' => $sourceUrl ?: \Drupal::request()->getSchemeAndHttpHost(),
       'fields' => $flat,
+      'utm_attribution' => wemanage_connector_capture_utm(),
       'submitted_at' => gmdate('c'),
     ]);
   }
@@ -132,4 +133,19 @@ function wemanage_connector_cron(): void {
   catch (\Throwable $e) {
     // Non-fatal.
   }
+}
+
+/**
+ * Helper: capture UTM attribution from query or cookies.
+ */
+function wemanage_connector_capture_utm(): array {
+  $req = \Drupal::request();
+  $utm = [];
+  foreach (['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'] as $k) {
+    $v = $req->query->get($k) ?? $req->cookies->get($k);
+    if (is_string($v) && trim($v) !== '') {
+      $utm[$k] = substr(trim($v), 0, 120);
+    }
+  }
+  return $utm;
 }

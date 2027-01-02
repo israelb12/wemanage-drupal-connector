@@ -30,7 +30,7 @@ class CommerceController extends ControllerBase {
       }
       $action = (string) $request->query->get('action', 'detect');
       if ($action === 'detect') {
-        return new JsonResponse(['ok' => TRUE, 'connector_version' => '1.1.1', 'extensions' => $detected]);
+        return new JsonResponse(['ok' => TRUE, 'connector_version' => '1.2.2', 'extensions' => $detected]);
       }
       if (!$detected) {
         return new JsonResponse(['ok' => FALSE, 'error' => 'Drupal Commerce is not enabled.', 'extensions' => []], 404);
